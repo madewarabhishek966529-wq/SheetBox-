@@ -2,7 +2,9 @@ import type { Column, ColumnType, Domain, Row, TemplateId } from '@/types/sheetb
 
 export const toNumber = (v: unknown) => {
   if (typeof v === 'number') return v;
-  const s = String(v ?? '').trim().replace(/^\((.*)\)$/, '-$1').replace(/[₹$€£,%\s]/g, '');
+  const s = String(v ?? '')
+    .replace(/â‚¹|₹|\$|€|£|¥|\b(rs\.?|inr|usd|eur|gbp)(?![a-z])|\/-|[,%\s]/gi, '')
+    .replace(/^\((.*)\)$/, '-$1');
   return s === '' ? NaN : Number(s);
 };
 const DATEISH = /^\d{4}[-/]\d{1,2}[-/]\d{1,2}|^\d{1,2}[-/ ](\d{1,2}|[A-Za-z]{3,})[-/ ]\d{2,4}$/;
@@ -16,7 +18,7 @@ export function detectSchema(rows: Row[]): Column[] {
     let type: ColumnType = 'text';
     if (most((v) => DATEISH.test(v) && !isNaN(Date.parse(v)))) type = 'date';
     else if (most((v) => !isNaN(toNumber(v))) && !/\bid\b|_id$|phone|zip|pin ?code/i.test(name))
-      type = MONEY.test(name) || vals.some((v) => /[₹$€£]/.test(v)) ? 'currency' : 'number';
+      type = MONEY.test(name) || vals.some((v) => /[₹$€£¥]|\b(rs|inr|usd)\b/i.test(v)) ? 'currency' : 'number';
     else if (unique > 0 && unique <= 25 && unique <= Math.max(3, rows.length * 0.6)) type = 'category';
     return { name, type };
   });

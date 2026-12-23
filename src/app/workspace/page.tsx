@@ -46,7 +46,7 @@ export default function Workspace() {
         <main id="dashboard" className="min-w-0 flex-1 space-y-4 p-1">
           <header className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {logo && <img src={logo} alt="Company logo" className="h-10" />}
+            {logo && <img src={logo} alt="Company logo" className="h-10" onError={() => set({ logo: '' })} />}
             <div><h1 className="text-2xl font-bold">{title}</h1><p className="text-sm text-slate-500">{template.name}</p></div>
           </header>
           <div className={`grid grid-cols-2 gap-3 ${m.kpis.length === 6 ? 'md:grid-cols-3 xl:grid-cols-6' : 'xl:grid-cols-4'}`}>{m.kpis.map((k) => <KpiCard key={k.label} {...k} />)}</div>
