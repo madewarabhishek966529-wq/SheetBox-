@@ -70,7 +70,7 @@ export function aggregateData(all: Row[], columns: Column[], f: Filters, t: Temp
   } else {
     const p = sum(rows, profit);
     kpis = [
-      k('Total revenue', money(total)),
+      k(`Total ${t.amountLabel.toLowerCase()}`, money(total)),
       k('Total profit', profit ? fmt(p) : '—', profit && total ? `${((p / total) * 100).toFixed(1)}% margin` : undefined),
       k('Total orders', fmt(orders)),
       k('Units sold', units ? fmt(sum(rows, units)) : '—'),
@@ -79,7 +79,33 @@ export function aggregateData(all: Row[], columns: Column[], f: Filters, t: Temp
     ];
   }
   const statuses = by(status).map((s) => ({ ...s, a: rows.filter((r) => String(r[status!] || 'Blank') === s.name).length })).sort((x, y) => y.a - x.a);
-  return { rows, kpis, groups: by(group).slice(0, 12), shares: by(share), statuses,
+  const value = (r: Row) => (amount ? toNumber(r[amount]) || 0 : 1);
+  const trend = dateCol
+    ? by2((r) => dateKey(r[dateCol]).slice(0, 7)).sort((x, y) => x.name.localeCompare(y.name))
+    : [];
+  function by2(key: (r: Row) => string): Point[] {
+    const m = new Map<string, Point>();
+    for (const r of rows) {
+      const name = key(r);
+      if (!name) continue;
+      const p = m.get(name) ?? { name, a: 0, b: 0 };
+      p.a += value(r);
+      p.b += profit ? toNumber(r[profit]) || 0 : 0;
+      m.set(name, p);
+    }
+    return Array.from(m.values());
+  }
+  // Matrix needs two different categories; capped at 10 x 6 to stay readable
+  const two = group && share && group !== share;
+  const cols = two ? by(share).slice(0, 6).map((p) => p.name) : [];
+  const matrix = {
+    cols,
+    rows: two ? by(group).slice(0, 10).map((g) => {
+      const mine = rows.filter((r) => String(r[group] || 'Blank') === g.name);
+      return { name: g.name, total: g.a, cells: cols.map((c) => mine.filter((r) => String(r[share] || 'Blank') === c).reduce((s, r) => s + value(r), 0)) };
+    }) : [],
+  };
+  return { rows, kpis, trend, matrix, groups: by(group).slice(0, 12), shares: by(share), statuses,
     labels: { group: group ?? '', share: share ?? '', amount: amount ? t.amountLabel : 'Rows', profit, status } };
 }
 

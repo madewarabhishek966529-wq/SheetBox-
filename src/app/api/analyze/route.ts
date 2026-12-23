@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
+import { templates } from '@/lib/templates';
 
-const IDS = ['sales-overview', 'ecommerce-retail', 'saas-metrics', 'hr-ops'];
+const IDS: string[] = templates.map((t) => t.id);
 const fallback = () => NextResponse.json({ source: 'local', template: null, insights: [] });
 
 export async function POST(req: Request) {

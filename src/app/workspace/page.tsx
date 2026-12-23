@@ -2,7 +2,6 @@
 import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import TopBar from '@/components/dashboard/TopBar';
-import KpiCard from '@/components/dashboard/KpiCard';
 import ChartGrid from '@/components/dashboard/ChartGrid';
 import DataTable from '@/components/dashboard/DataTable';
 import TemplatePicker from '@/components/sidebar/TemplatePicker';
@@ -49,11 +48,9 @@ export default function Workspace() {
             {logo && <img src={logo} alt="Company logo" className="h-10" onError={() => set({ logo: '' })} />}
             <div><h1 className="text-2xl font-bold">{title}</h1><p className="text-sm text-slate-500">{template.name}</p></div>
           </header>
-          <div className={`grid grid-cols-2 gap-3 ${m.kpis.length === 6 ? 'md:grid-cols-3 xl:grid-cols-6' : 'xl:grid-cols-4'}`}>{m.kpis.map((k) => <KpiCard key={k.label} {...k} />)}</div>
-          <ChartGrid m={m} color={accent} />
-          {list('Key takeaways', takeaways)}
-          {list('AI notes (from a 5-row sample)', aiInsights)}
-          <DataTable key={data.fileName} rows={m.rows} columns={data.columns} search={filters.search} onSearch={(search) => set({ filters: { ...filters, search } })} />
+          <ChartGrid layout={template.layout} m={m} color={accent}
+            insights={<div className="space-y-4">{list('Key takeaways', takeaways)}{list('AI notes (from a 5-row sample)', aiInsights)}</div>}
+            table={<DataTable key={data.fileName} rows={m.rows} columns={data.columns} search={filters.search} onSearch={(search) => set({ filters: { ...filters, search } })} />} />
         </main>
       </div>
     </div>
