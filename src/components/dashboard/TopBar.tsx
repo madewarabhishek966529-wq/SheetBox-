@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Calendar, ChevronDown, Download, LayoutGrid, RotateCcw } from 'lucide-react';
 import BrandMark from '@/components/BrandMark';
@@ -36,6 +36,16 @@ export default function TopBar({ rows, totalRows, templateName, onOpenCustomize 
     };
   }, [exportOpen]);
 
+  const categoryOptions = useMemo(() => {
+    if (!data) return [];
+    return data.columns
+      .filter((c) => c.type === 'category')
+      .map((c) => ({
+        name: c.name,
+        options: Array.from(new Set(data.rows.map((r) => String(r[c.name] ?? '')).filter(Boolean))).sort(),
+      }));
+  }, [data]);
+
   if (!data) return null;
   const name = title || 'sheetbox';
   const hasDate = data.columns.some((c) => c.type === 'date');
@@ -47,8 +57,8 @@ export default function TopBar({ rows, totalRows, templateName, onOpenCustomize 
     setExportOpen(false);
     const el = document.getElementById('dashboard');
     try {
-      if (kind === 'csv') exportCsv(rows, name);
-      else if (kind === 'xlsx') exportXlsx(rows, name);
+      if (kind === 'csv') await exportCsv(rows, name);
+      else if (kind === 'xlsx') await exportXlsx(rows, name);
       else if (el) await exportSnapshot(el, name, kind);
     } catch {
       alert('Export failed. Try CSV, or a smaller browser zoom.');
@@ -59,7 +69,7 @@ export default function TopBar({ rows, totalRows, templateName, onOpenCustomize 
     rows.length === totalRows ? `${totalRows} entries` : `${rows.length} of ${totalRows} entries`;
 
   return (
-    <header className="sticky top-0 z-20 w-full border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-[#1E293B]/95">
+    <header className="sticky top-0 z-20 w-full border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-[#1E293B]">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-6 py-3">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/" aria-label="Back to Sheetbox Upload" className="shrink-0 rounded">
@@ -108,26 +118,22 @@ export default function TopBar({ rows, totalRows, templateName, onOpenCustomize 
             </div>
           )}
 
-          {data.columns
-            .filter((c) => c.type === 'category')
-            .map((c) => (
-              <select
-                key={c.name}
-                className="field py-1.5 text-xs font-medium"
-                aria-label={c.name}
-                value={filters.values[c.name] ?? ''}
-                onChange={(e) =>
-                  set({ filters: { ...filters, values: { ...filters.values, [c.name]: e.target.value } } })
-                }
-              >
-                <option value="">{c.name}: All</option>
-                {Array.from(new Set(data.rows.map((r) => String(r[c.name])).filter(Boolean)))
-                  .sort()
-                  .map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-              </select>
-            ))}
+          {categoryOptions.map((c) => (
+            <select
+              key={c.name}
+              className="field py-1.5 text-xs font-medium"
+              aria-label={c.name}
+              value={filters.values[c.name] ?? ''}
+              onChange={(e) =>
+                set({ filters: { ...filters, values: { ...filters.values, [c.name]: e.target.value } } })
+              }
+            >
+              <option value="">{c.name}: All</option>
+              {c.options.map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          ))}
 
           {hasActiveFilters && (
             <button

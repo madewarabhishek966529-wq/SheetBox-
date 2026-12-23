@@ -1,5 +1,3 @@
-import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
 import { detectDomain, detectSchema, toNumber } from './schemaDetector';
 import type { Dataset, Row } from '@/types/sheetbox';
 
@@ -68,6 +66,7 @@ export async function parseFile(file: File): Promise<Dataset> {
   const ext = file.name.split('.').pop()?.toLowerCase();
   let raw: Record<string, unknown>[];
   if (ext === 'csv') {
+    const { default: Papa } = await import('papaparse');
     raw = toRecords(Papa.parse<string[]>(await readText(file)).data);
   } else if (ext === 'json') {
     let json;
@@ -75,6 +74,7 @@ export async function parseFile(file: File): Promise<Dataset> {
     const list = Array.isArray(json) ? json : Object.values(json ?? {}).find(Array.isArray);
     raw = ((list as unknown[]) ?? []).filter((r): r is Record<string, unknown> => !!r && typeof r === 'object' && !Array.isArray(r));
   } else if (ext === 'xlsx' || ext === 'xls') {
+    const XLSX = await import('xlsx');
     const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true });
     // Use the sheet with the biggest table, not just the first one
     const sheets = wb.SheetNames.map((n) => XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[n], { header: 1, defval: '' }));

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2 } from 'lucide-react';
 import BrandMark from '@/components/BrandMark';
@@ -119,6 +119,9 @@ export default function Home() {
   const [pickedTemplate, setPickedTemplate] = useState<TemplateId | null>(null);
 
   const activeVisual = pickedTemplate ?? 'sales-overview';
+  useEffect(() => {
+    router.prefetch('/workspace');
+  }, [router]);
   const open = (d: Dataset) => {
     load(d, pickedTemplate ?? undefined);
     router.push('/workspace');

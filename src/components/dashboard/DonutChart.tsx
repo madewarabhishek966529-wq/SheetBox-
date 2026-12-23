@@ -1,5 +1,5 @@
 'use client';
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+import { Cell, Pie, PieChart, Tooltip } from 'recharts';
 import { fmt } from '@/lib/aggregator';
 import type { Point } from '@/types/sheetbox';
 
@@ -16,28 +16,26 @@ export default function DonutChart({ data, color }: { data: Point[]; color: stri
   return (
     <div className="my-auto flex flex-col items-center gap-4 sm:flex-row">
       <div className="relative h-44 w-44 shrink-0">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={top}
-              dataKey="a"
-              nameKey="name"
-              innerRadius={52}
-              outerRadius={80}
-              paddingAngle={1}
-              stroke="none"
-              isAnimationActive={false}
-            >
-              {top.map((p, i) => (
-                <Cell key={p.name} fill={colors[i % colors.length]} />
-              ))}
-            </Pie>
-            <Tooltip
-              formatter={(v) => fmt(Number(v))}
-              contentStyle={{ borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 12, color: '#1E293B' }}
-            />
-          </PieChart>
-        </ResponsiveContainer>
+        <PieChart width={176} height={176}>
+          <Pie
+            data={top}
+            dataKey="a"
+            nameKey="name"
+            innerRadius={52}
+            outerRadius={80}
+            paddingAngle={1}
+            stroke="none"
+            isAnimationActive={false}
+          >
+            {top.map((p, i) => (
+              <Cell key={p.name} fill={colors[i % colors.length]} />
+            ))}
+          </Pie>
+          <Tooltip
+            formatter={(v) => fmt(Number(v))}
+            contentStyle={{ borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 12, color: '#1E293B' }}
+          />
+        </PieChart>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
           <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total</span>
           <span className="text-sm font-bold text-[#1E293B] tabular-nums dark:text-slate-100">{fmt(total)}</span>

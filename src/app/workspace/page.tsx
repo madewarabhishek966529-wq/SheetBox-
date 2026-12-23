@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { X } from 'lucide-react';
 import TopBar from '@/components/dashboard/TopBar';
@@ -17,10 +17,12 @@ export default function Workspace() {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const template = templates.find((t) => t.id === activeTemplateId) ?? templates[0];
+  const deferredFilters = useDeferredValue(filters);
   const m = useMemo(
-    () => data && aggregateData(data.rows, data.columns, filters, template),
-    [data, filters, template],
+    () => data && aggregateData(data.rows, data.columns, deferredFilters, template),
+    [data, deferredFilters, template],
   );
+  const takeaways = useMemo(() => (m ? localInsights(m) : []), [m]);
 
   useEffect(() => {
     if (!data) router.replace('/');
@@ -46,14 +48,15 @@ export default function Workspace() {
     let stale = false;
     fetch('/api/analyze', {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         headers: data.columns.map((c) => c.name),
         sample: data.rows.slice(0, 5),
       }),
     })
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : null))
       .then((r) => {
-        if (!stale && r.source !== 'local') {
+        if (!stale && r && r.source !== 'local') {
           set({ aiInsights: r.insights, ...(r.template && { activeTemplateId: r.template }) });
         }
       })
@@ -65,7 +68,6 @@ export default function Workspace() {
 
   if (!data || !m) return null;
   const chartColor = dark && accent.toLowerCase() === '#1e293b' ? '#D8E3FB' : accent;
-  const takeaways = localInsights(m);
   const list = (heading: string, items: string[]) =>
     items.length > 0 && (
       <section className="card">
@@ -93,7 +95,7 @@ export default function Workspace() {
       {drawerOpen && (
         <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-label="Templates and theme">
           <div
-            className="fixed inset-0 bg-slate-900/30 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-slate-900/30"
             onClick={() => setDrawerOpen(false)}
           />
           <aside className="relative z-10 flex h-full w-80 max-w-[90vw] flex-col border-l border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-[#1E293B]">

@@ -1,17 +1,17 @@
-import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
 import type { Row } from '@/types/sheetbox';
 
 const save = (href: string, name: string) => {
   const a = document.createElement('a');
   a.href = href; a.download = name; a.click();
 };
-export function exportCsv(rows: Row[], name: string) {
+export async function exportCsv(rows: Row[], name: string) {
+  const { default: Papa } = await import('papaparse');
   const url = URL.createObjectURL(new Blob(['\ufeff' + Papa.unparse(rows, { escapeFormulae: true })], { type: 'text/csv' }));
   save(url, `${name}.csv`);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export function exportXlsx(rows: Row[], name: string) {
+export async function exportXlsx(rows: Row[], name: string) {
+  const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Data');
   XLSX.writeFile(wb, `${name}.xlsx`);

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react';
 import { toNumber } from '@/lib/schemaDetector';
 import { tone } from './StatusProgress';
@@ -20,15 +20,19 @@ export default function DataTable({
   const [page, setPage] = useState(0);
   const numeric = (c?: Column) => c?.type === 'number' || c?.type === 'currency';
   const isNum = numeric(columns.find((c) => c.name === sort.key));
-  const sorted = sort.key
-    ? [...rows].sort(
-        (a, b) =>
-          sort.dir *
-          (isNum
-            ? (toNumber(a[sort.key]) || 0) - (toNumber(b[sort.key]) || 0)
-            : String(a[sort.key]).localeCompare(String(b[sort.key]), undefined, { numeric: true })),
-      )
-    : rows;
+  const sorted = useMemo(
+    () =>
+      sort.key
+        ? [...rows].sort(
+            (a, b) =>
+              sort.dir *
+              (isNum
+                ? (toNumber(a[sort.key]) || 0) - (toNumber(b[sort.key]) || 0)
+                : String(a[sort.key]).localeCompare(String(b[sort.key]), undefined, { numeric: true })),
+          )
+        : rows,
+    [rows, sort, isNum],
+  );
   const pages = Math.max(1, Math.ceil(rows.length / 10));
   const at = Math.min(page, pages - 1);
   const start = rows.length ? at * 10 + 1 : 0;

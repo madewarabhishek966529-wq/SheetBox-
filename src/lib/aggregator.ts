@@ -6,8 +6,9 @@ export const fmt = (n: number) => new Intl.NumberFormat('en-IN', { notation: Mat
 const DONE = /^(completed|shipped|delivered|paid|fulfilled)$/i;
 const ACTIVE = /^(active|retained|completed|shipped|paid)$/i;
 export const dateKey = (v: unknown) => {
-  const d = new Date(String(v));
-  if (/^\d{4}-\d\d-\d\d/.test(String(v))) return String(v).slice(0, 10);
+  const s = String(v ?? '');
+  if (/^\d{4}-\d\d-\d\d/.test(s)) return s.slice(0, 10);
+  const d = new Date(s);
   return isNaN(+d) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
@@ -78,7 +79,16 @@ export function aggregateData(all: Row[], columns: Column[], f: Filters, t: Temp
       k('Completion rate', rate(DONE)),
     ];
   }
-  const statuses = by(status).map((s) => ({ ...s, a: rows.filter((r) => String(r[status!] || 'Blank') === s.name).length })).sort((x, y) => y.a - x.a);
+  const allGroups = by(group);
+  const allShares = by(share);
+  const statusCounts = new Map<string, number>();
+  if (status) {
+    for (const r of rows) {
+      const name = String(r[status] || 'Blank');
+      statusCounts.set(name, (statusCounts.get(name) ?? 0) + 1);
+    }
+  }
+  const statuses: Point[] = Array.from(statusCounts, ([name, a]) => ({ name, a, b: 0 })).sort((x, y) => y.a - x.a);
   const value = (r: Row) => (amount ? toNumber(r[amount]) || 0 : 1);
   const trend = dateCol
     ? by2((r) => dateKey(r[dateCol]).slice(0, 7)).sort((x, y) => x.name.localeCompare(y.name))
@@ -97,15 +107,22 @@ export function aggregateData(all: Row[], columns: Column[], f: Filters, t: Temp
   }
   // Matrix needs two different categories; capped at 10 x 6 to stay readable
   const two = group && share && group !== share;
-  const cols = two ? by(share).slice(0, 6).map((p) => p.name) : [];
+  const cols = two ? allShares.slice(0, 6).map((p) => p.name) : [];
+  const topGroups = two ? allGroups.slice(0, 10) : [];
+  const colIdx = new Map(cols.map((c, i) => [c, i]));
+  const cellMap = new Map(topGroups.map((g) => [g.name, new Array<number>(cols.length).fill(0)]));
+  if (two) {
+    for (const r of rows) {
+      const rowCells = cellMap.get(String(r[group] || 'Blank'));
+      const ci = colIdx.get(String(r[share] || 'Blank'));
+      if (rowCells && ci !== undefined) rowCells[ci] += value(r);
+    }
+  }
   const matrix = {
     cols,
-    rows: two ? by(group).slice(0, 10).map((g) => {
-      const mine = rows.filter((r) => String(r[group] || 'Blank') === g.name);
-      return { name: g.name, total: g.a, cells: cols.map((c) => mine.filter((r) => String(r[share] || 'Blank') === c).reduce((s, r) => s + value(r), 0)) };
-    }) : [],
+    rows: topGroups.map((g) => ({ name: g.name, cells: cellMap.get(g.name)!, total: g.a })),
   };
-  return { rows, kpis, trend, matrix, groups: by(group).slice(0, 12), shares: by(share), statuses,
+  return { rows, kpis, trend, matrix, groups: allGroups.slice(0, 12), shares: allShares, statuses,
     labels: { group: group ?? '', share: share ?? '', amount: amount ? t.amountLabel : 'Rows', profit, status } };
 }
 
