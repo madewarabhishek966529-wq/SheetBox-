@@ -4,15 +4,39 @@ import { fmt } from '@/lib/aggregator';
 import type { Point } from '@/types/sheetbox';
 
 export default function TrendChart({ data, label, color }: { data: Point[]; label: string; color: string }) {
-  if (!data.length) return <p className="text-sm text-slate-500">No date column to show a trend.</p>;
+  if (!data.length) return <p className="text-sm text-slate-500 dark:text-slate-400">No date column to show a trend.</p>;
   return (
-    <ResponsiveContainer width="100%" height={260}>
+    <ResponsiveContainer width="100%" height={240}>
       <AreaChart data={data}>
-        <CartesianGrid vertical={false} stroke="#94a3b8" strokeOpacity={0.25} />
-        <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#64748b' }} />
-        <YAxis tickFormatter={fmt} tick={{ fontSize: 12, fill: '#64748b' }} width={55} />
-        <Tooltip formatter={(v) => fmt(Number(v))} contentStyle={{ color: '#0f172a' }} />
-        <Area dataKey="a" name={label} stroke={color} fill={color} fillOpacity={0.15} dot={data.length === 1} isAnimationActive={false} />
+        <CartesianGrid vertical={false} stroke="#E2E8F0" strokeDasharray="3 3" strokeOpacity={0.6} />
+        <XAxis
+          dataKey="name"
+          axisLine={false}
+          tickLine={false}
+          tick={{ fontSize: 12, fill: '#64748B' }}
+        />
+        <YAxis
+          tickFormatter={fmt}
+          axisLine={false}
+          tickLine={false}
+          tick={{ fontSize: 12, fill: '#64748B' }}
+          width={52}
+        />
+        <Tooltip
+          formatter={(v) => fmt(Number(v))}
+          contentStyle={{ borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 12, color: '#1E293B' }}
+        />
+        <Area
+          type="monotone"
+          dataKey="a"
+          name={label}
+          stroke={color}
+          strokeWidth={2}
+          fill={color}
+          fillOpacity={0.12}
+          dot={data.length === 1}
+          isAnimationActive={false}
+        />
       </AreaChart>
     </ResponsiveContainer>
   );
