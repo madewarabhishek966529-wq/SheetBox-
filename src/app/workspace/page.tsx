@@ -42,27 +42,30 @@ export default function Workspace() {
     return () => document.removeEventListener('keydown', onKey);
   }, [drawerOpen]);
 
-  // Optional AI: sends headers and 5 rows only. Ignored if unavailable.
+  // Optional AI: deferred slightly so initial dashboard paint stays instant.
   useEffect(() => {
     if (!data) return;
     let stale = false;
-    fetch('/api/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        headers: data.columns.map((c) => c.name),
-        sample: data.rows.slice(0, 5),
-      }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((r) => {
-        if (!stale && r && r.source !== 'local') {
-          set({ aiInsights: r.insights, ...(r.template && { activeTemplateId: r.template }) });
-        }
+    const timer = setTimeout(() => {
+      fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          headers: data.columns.map((c) => c.name),
+          sample: data.rows.slice(0, 5),
+        }),
       })
-      .catch(() => {});
+        .then((r) => (r.ok ? r.json() : null))
+        .then((r) => {
+          if (!stale && r && r.source !== 'local') {
+            set({ aiInsights: r.insights, ...(r.template && { activeTemplateId: r.template }) });
+          }
+        })
+        .catch(() => {});
+    }, 600);
     return () => {
       stale = true;
+      clearTimeout(timer);
     };
   }, [data, set]);
 

@@ -4,6 +4,8 @@ import StatusProgress from './StatusProgress';
 import TrendChart from './TrendChart';
 import Ranking from './Ranking';
 import Matrix from './Matrix';
+import Gauge from './Gauge';
+import Funnel from './Funnel';
 import KpiCard from './KpiCard';
 import type { AggregatedMetrics, Widget } from '@/types/sheetbox';
 
@@ -63,6 +65,12 @@ export default function ChartGrid({ layout, m, color, dark, insights, table }: P
     ranking: () => card(`Top ${l.group || 'groups'}`, <Ranking data={m.groups} color={color} />),
     matrix: () =>
       card(`${l.amount}: ${l.group} by ${l.share}`, <Matrix data={m.matrix} color={color} />),
+    gauge: () => card(m.gauge.label, <Gauge data={m.gauge} color={color} />),
+    funnel: () =>
+      card(
+        `${m.statuses.length ? l.status || 'Stage' : l.group || 'Stage'} funnel`,
+        <Funnel data={m.statuses.length ? m.statuses : m.groups} color={color} />,
+      ),
     insights: () => insights,
     table: () => table,
   };

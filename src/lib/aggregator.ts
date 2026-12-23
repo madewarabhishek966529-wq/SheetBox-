@@ -1,10 +1,12 @@
 import { toNumber } from './schemaDetector';
 import type { Template } from './templates';
-import type { AggregatedMetrics, Column, Filters, Kpi, Point, Row } from '@/types/sheetbox';
+import type { AggregatedMetrics, Column, Filters, GaugeMetric, Kpi, Point, Row } from '@/types/sheetbox';
 
 export const fmt = (n: number) => new Intl.NumberFormat('en-IN', { notation: Math.abs(n) >= 1e5 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(n);
-const DONE = /^(completed|shipped|delivered|paid|fulfilled)$/i;
-const ACTIVE = /^(active|retained|completed|shipped|paid)$/i;
+const DONE = /^(completed|shipped|delivered|paid|fulfilled|resolved|closed|approved|pass|passed|compliant)$/i;
+const ACTIVE = /^(active|retained|completed|shipped|paid|online|healthy|positive)$/i;
+const MARGIN_TEMPLATES = new Set(['corporate-finance', 'sales-overview', 'retail-store', 'real-estate']);
+
 export const dateKey = (v: unknown) => {
   const s = String(v ?? '');
   if (/^\d{4}-\d\d-\d\d/.test(s)) return s.slice(0, 10);
@@ -30,7 +32,7 @@ export function aggregateData(all: Row[], columns: Column[], f: Filters, t: Temp
   const units = nums.find((c) => /units|qty|quantity/i.test(c.name))?.name;
   const orderId = columns.find((c) => /order.?(id|no|number)/i.test(c.name))?.name;
   const cats = columns.filter((c) => c.type === 'category').map((c) => c.name);
-  const status = columns.find((c) => /status|stage/i.test(c.name))?.name;
+  const status = columns.find((c) => /status|stage|sentiment|severity|result/i.test(c.name))?.name;
   const other = cats.filter((c) => c !== status);
   const group = other.find((c) => t.group.test(c)) ?? other[0] ?? status;
   const share = other.find((c) => c !== group && t.share.test(c)) ?? other.find((c) => c !== group) ?? group;
@@ -50,6 +52,7 @@ export function aggregateData(all: Row[], columns: Column[], f: Filters, t: Temp
 
   const n = rows.length;
   const total = sum(rows, amount);
+  const pSum = sum(rows, profit);
   const orders = orderId ? new Set(rows.map((r) => r[orderId])).size : n;
   const rate = (re: RegExp) => (status && n ? `${((rows.filter((r) => re.test(String(r[status]))).length / n) * 100).toFixed(1)}%` : '—');
   const k = (label: string, value: string, sub?: string): Kpi => ({ label, value, sub });
@@ -58,7 +61,6 @@ export function aggregateData(all: Row[], columns: Column[], f: Filters, t: Temp
   if (t.id === 'ecommerce-retail') {
     kpis = [k('GMV', money(total)), k('Total orders', fmt(orders)), k('Avg cart value', money(total / (orders || 1))), k('Fulfillment rate', rate(DONE))];
   } else if (t.id === 'saas-metrics') {
-    // MRR: latest month in view when there is a date column
     const latest = dateCol ? rows.map((r) => dateKey(r[dateCol]).slice(0, 7)).sort().pop() : '';
     const cur = latest ? rows.filter((r) => dateKey(r[dateCol!]).startsWith(latest)) : rows;
     const accountCol = columns.find((c) => /account|customer|company/i.test(c.name))?.name;
@@ -69,16 +71,16 @@ export function aggregateData(all: Row[], columns: Column[], f: Filters, t: Temp
   } else if (t.id === 'hr-ops') {
     kpis = [k('Headcount', fmt(n)), k('Payroll / budget', money(total)), k('Avg compensation', money(total / (n || 1))), k('Active rate', rate(ACTIVE))];
   } else {
-    const p = sum(rows, profit);
     kpis = [
       k(`Total ${t.amountLabel.toLowerCase()}`, money(total)),
-      k('Total profit', profit ? fmt(p) : '—', profit && total ? `${((p / total) * 100).toFixed(1)}% margin` : undefined),
+      k('Total profit', profit ? fmt(pSum) : '—', profit && total ? `${((pSum / total) * 100).toFixed(1)}% margin` : undefined),
       k('Total orders', fmt(orders)),
       k('Units sold', units ? fmt(sum(rows, units)) : '—'),
       k('Avg order value', money(total / (orders || 1))),
       k('Completion rate', rate(DONE)),
     ];
   }
+
   const allGroups = by(group);
   const allShares = by(share);
   const statusCounts = new Map<string, number>();
@@ -105,6 +107,23 @@ export function aggregateData(all: Row[], columns: Column[], f: Filters, t: Temp
     }
     return Array.from(m.values());
   }
+
+  const gaugeLabel = t.gaugeLabel || 'Completion rate';
+  let gauge: GaugeMetric;
+  if (profit && total > 0 && MARGIN_TEMPLATES.has(t.id)) {
+    const pct = (pSum / total) * 100;
+    gauge = { label: gaugeLabel, value: Math.max(0, Math.min(100, pct)), display: `${pct.toFixed(1)}%`, sub: 'Profit margin' };
+  } else if (status && n > 0) {
+    const matched = rows.filter((r) => DONE.test(String(r[status])) || ACTIVE.test(String(r[status]))).length;
+    const pct = (matched / n) * 100;
+    gauge = { label: gaugeLabel, value: Math.max(0, Math.min(100, pct)), display: `${pct.toFixed(1)}%`, sub: `${matched} of ${n} records` };
+  } else if (allGroups[0] && total > 0) {
+    const pct = (allGroups[0].a / total) * 100;
+    gauge = { label: gaugeLabel, value: Math.max(0, Math.min(100, pct)), display: `${pct.toFixed(1)}%`, sub: `${allGroups[0].name} share` };
+  } else {
+    gauge = { label: gaugeLabel, value: 0, display: '—', sub: 'No rate metric detected' };
+  }
+
   // Matrix needs two different categories; capped at 10 x 6 to stay readable
   const two = group && share && group !== share;
   const cols = two ? allShares.slice(0, 6).map((p) => p.name) : [];
@@ -122,8 +141,10 @@ export function aggregateData(all: Row[], columns: Column[], f: Filters, t: Temp
     cols,
     rows: topGroups.map((g) => ({ name: g.name, cells: cellMap.get(g.name)!, total: g.a })),
   };
-  return { rows, kpis, trend, matrix, groups: allGroups.slice(0, 12), shares: allShares, statuses,
-    labels: { group: group ?? '', share: share ?? '', amount: amount ? t.amountLabel : 'Rows', profit, status } };
+  return {
+    rows, kpis, trend, gauge, matrix, groups: allGroups.slice(0, 12), shares: allShares, statuses,
+    labels: { group: group ?? '', share: share ?? '', amount: amount ? t.amountLabel : 'Rows', profit, status },
+  };
 }
 
 export function localInsights(m: AggregatedMetrics): string[] {

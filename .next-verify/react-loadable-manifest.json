@@ -1,0 +1,73 @@
+{
+  "..\\node_modules\\jspdf\\dist\\jspdf.es.min.js -> canvg": {
+    "id": 1482,
+    "files": [
+      "static/chunks/bc98253f.44cacffe043e4df8.js",
+      "static/chunks/199.91675e1012d3834f.js"
+    ]
+  },
+  "..\\node_modules\\jspdf\\dist\\jspdf.es.min.js -> dompurify": {
+    "id": 2931,
+    "files": [
+      "static/chunks/931.87022c50953349c3.js"
+    ]
+  },
+  "..\\node_modules\\jspdf\\dist\\jspdf.es.min.js -> html2canvas": {
+    "id": 4264,
+    "files": [
+      "static/chunks/ad2866b8.3a53275943d3b1db.js"
+    ]
+  },
+  "..\\node_modules\\next\\dist\\client\\index.js -> ../pages/_app": {
+    "id": 5139,
+    "files": [
+      "static/chunks/139.7a5a8e93a21948c1.js"
+    ]
+  },
+  "..\\node_modules\\next\\dist\\client\\index.js -> ../pages/_error": {
+    "id": 1646,
+    "files": [
+      "static/chunks/646.f342b7cffc01feb0.js"
+    ]
+  },
+  "lib\\exporter.ts -> html2canvas": {
+    "id": 4264,
+    "files": [
+      "static/chunks/ad2866b8.3a53275943d3b1db.js"
+    ]
+  },
+  "lib\\exporter.ts -> jspdf": {
+    "id": 5172,
+    "files": [
+      "static/chunks/2f0b94e8.27f56597b587d651.js",
+      "static/chunks/164f4fb6.2f709caaddbdc622.js",
+      "static/chunks/253.e84d0f58c92017a0.js"
+    ]
+  },
+  "lib\\exporter.ts -> papaparse": {
+    "id": 9349,
+    "files": [
+      "static/chunks/349.50c35d3e626d05ab.js"
+    ]
+  },
+  "lib\\exporter.ts -> xlsx": {
+    "id": 4246,
+    "files": [
+      "static/chunks/2170a4aa.ba034d85534a2829.js",
+      "static/chunks/436.11bab3cf847df1c0.js"
+    ]
+  },
+  "lib\\parser.ts -> papaparse": {
+    "id": 9349,
+    "files": [
+      "static/chunks/349.50c35d3e626d05ab.js"
+    ]
+  },
+  "lib\\parser.ts -> xlsx": {
+    "id": 4246,
+    "files": [
+      "static/chunks/2170a4aa.ba034d85534a2829.js",
+      "static/chunks/436.11bab3cf847df1c0.js"
+    ]
+  }
+}
